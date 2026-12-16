@@ -1,0 +1,3 @@
+ALTER TABLE sale_items
+ADD COLUMN IF NOT EXISTS company VARCHAR(30)
+CHECK (company IN ('COMBOTEK', 'OCELOT'));

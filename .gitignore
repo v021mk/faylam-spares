@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!backend/.env.example
+backups/
+project-screenshots/
+*.backup*
+*.log
+backend/128
+backend/elling_price,
+
+backend/backup/
