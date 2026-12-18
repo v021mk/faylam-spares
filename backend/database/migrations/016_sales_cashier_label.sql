@@ -1,0 +1,7 @@
+BEGIN;
+
+ALTER TABLE sales
+ADD COLUMN IF NOT EXISTS cashier_label VARCHAR(100)
+NOT NULL DEFAULT 'Shared Cashier';
+
+COMMIT;

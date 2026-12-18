@@ -493,3 +493,96 @@ img {
     display: none;
   }
 }
+
+/* FAYLAM SPARES full-screen welcome video */
+.welcome-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #05070b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.welcome-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  background: #05070b;
+}
+
+.welcome-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+  color: #fff;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.76);
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.welcome-overlay img {
+  width: min(190px, 45vw);
+  height: 125px;
+  object-fit: contain;
+}
+
+.welcome-overlay h1 {
+  margin: 0;
+  font-size: clamp(28px, 6vw, 54px);
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.welcome-overlay p {
+  margin: 0 0 12px;
+  color: #ddd;
+}
+
+.welcome-overlay button,
+.welcome-skip button {
+  border: 0;
+  border-radius: 8px;
+  padding: 14px 28px;
+  background: #d92d20;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.welcome-overlay button:hover,
+.welcome-skip button:hover {
+  background: #b42318;
+}
+
+.welcome-skip {
+  position: absolute;
+  right: 22px;
+  bottom: 24px;
+}
+
+@media (max-width: 600px) {
+  .welcome-overlay img {
+    width: 145px;
+    height: 100px;
+  }
+
+  .welcome-skip {
+    right: 14px;
+    bottom: 18px;
+  }
+}

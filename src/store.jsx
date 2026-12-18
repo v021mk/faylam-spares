@@ -138,6 +138,8 @@ function mapSale(sale) {
     totalAmount: Number(sale.totalAmount ?? sale.total_amount ?? 0),
     method: sale.paymentMethod ?? sale.payment_method ?? 'Cash',
     paymentMethod: sale.paymentMethod ?? sale.payment_method ?? 'Cash',
+    mpesaTransactionCode: sale.mpesaTransactionCode ?? sale.mpesa_transaction_code ?? '',
+    paymentStatus: sale.paymentStatus ?? sale.payment_status ?? 'not_applicable',
     received: Number(sale.amountPaid ?? sale.amount_paid ?? 0),
     amountPaid: Number(sale.amountPaid ?? sale.amount_paid ?? 0),
     change: Number(sale.changeAmount ?? sale.change_amount ?? 0),
@@ -747,9 +749,19 @@ export function Store({ children }) {
     return result;
   }, [role, token, loadProducts]);
 
-  const completeSale = useCallback(async (items, amountPaid) => {
+  const completeSale = useCallback(async (items, payment = {}) => {
     if (role !== 'cashier') {
       throw new Error('Only the cashier session can complete POS sales.');
+    }
+
+    const paymentDetails = typeof payment === 'number' || typeof payment === 'string'
+      ? { paymentMethod: 'Cash', amountPaid: payment }
+      : payment;
+
+    const paymentMethod = paymentDetails.paymentMethod || 'Cash';
+
+    if (!['Cash', 'M-Pesa'].includes(paymentMethod)) {
+      throw new Error('Select a valid payment method.');
     }
 
     const saleItems = (items || []).map(item => ({
@@ -757,14 +769,24 @@ export function Store({ children }) {
       quantity: Number(item.qty ?? item.quantity)
     }));
 
+    const payload = {
+      clientTransactionId: crypto.randomUUID(),
+      items: saleItems,
+      paymentMethod,
+      deviceId: getDeviceId()
+    };
+
+    if (paymentMethod === 'Cash') {
+      payload.amountPaid = String(paymentDetails.amountPaid ?? '');
+    } else {
+      payload.mpesaTransactionCode = String(
+        paymentDetails.mpesaTransactionCode ?? ''
+      ).trim();
+    }
+
     const result = await request('/sales', {
       method: 'POST',
-      body: JSON.stringify({
-        clientTransactionId: crypto.randomUUID(),
-        items: saleItems,
-        amountPaid: String(amountPaid),
-        deviceId: getDeviceId()
-      })
+      body: JSON.stringify(payload)
     }, token);
 
     await Promise.all([

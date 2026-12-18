@@ -17,7 +17,9 @@ export default function Pos() {
   const [company, setCompany] = useState('');
   const [cart, setCart] = useState([]);
   const [paying, setPaying] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [amountPaid, setAmountPaid] = useState('');
+  const [mpesaTransactionCode, setMpesaTransactionCode] = useState('');
   const [receipt, setReceipt] = useState(null);
   const [error, setError] = useState('');
   const [processing, setProcessing] = useState(false);
@@ -106,9 +108,20 @@ export default function Pos() {
       return;
     }
 
-    if (!Number.isFinite(Number(amountPaid)) ||
-        Number(amountPaid) < due) {
-      setError('Cash received must cover the sale total.');
+    if (paymentMethod === 'Cash') {
+      if (!Number.isFinite(Number(amountPaid)) ||
+          amountPaid === '' ||
+          Number(amountPaid) < due) {
+        setError('Cash received must cover the sale total.');
+        return;
+      }
+    }
+
+    if (
+      paymentMethod === 'M-Pesa' &&
+      !/^[A-Z0-9]{10}$/.test(mpesaTransactionCode.trim().toUpperCase())
+    ) {
+      setError('M-Pesa transaction code must contain exactly 10 letters and numbers.');
       return;
     }
 
@@ -120,12 +133,22 @@ export default function Pos() {
           productId: item.productId,
           qty: item.qty
         })),
-        Number(amountPaid)
+        paymentMethod === 'Cash'
+          ? {
+              paymentMethod: 'Cash',
+              amountPaid: Number(amountPaid)
+            }
+          : {
+              paymentMethod: 'M-Pesa',
+              mpesaTransactionCode: mpesaTransactionCode.trim().toUpperCase()
+            }
       );
 
       setReceipt(completed);
       setCart([]);
       setAmountPaid('');
+      setMpesaTransactionCode('');
+      setPaymentMethod('Cash');
       setPaying(false);
     } catch (err) {
       setError(
@@ -139,6 +162,8 @@ export default function Pos() {
   function cancelPayment() {
     setPaying(false);
     setAmountPaid('');
+    setMpesaTransactionCode('');
+    setPaymentMethod('Cash');
     setError('');
   }
 
@@ -318,26 +343,90 @@ export default function Pos() {
         ) : (
           cart.length > 0 && (
             <form onSubmit={finish}>
-              <h3>Cash payment</h3>
+              <h3>Complete payment</h3>
 
-              <label>
-                Cash received (KES)
-                <input
-                  autoFocus
-                  required
-                  min={due}
-                  step="0.01"
-                  type="number"
-                  value={amountPaid}
-                  onChange={e => setAmountPaid(e.target.value)}
-                  placeholder="Enter amount received"
-                />
-              </label>
+              <div className="row payment-method-buttons">
+                <button
+                  type="button"
+                  className={paymentMethod === 'Cash' ? 'primary' : ''}
+                  disabled={processing}
+                  aria-pressed={paymentMethod === 'Cash'}
+                  onClick={() => {
+                    setPaymentMethod('Cash');
+                    setAmountPaid('');
+                    setMpesaTransactionCode('');
+                    setError('');
+                  }}
+                >
+                  CASH
+                </button>
 
-              <p className="line">
-                Change
-                <b>{kes(changeDue)}</b>
-              </p>
+                <button
+                  type="button"
+                  className={paymentMethod === 'M-Pesa' ? 'primary' : ''}
+                  disabled={processing}
+                  aria-pressed={paymentMethod === 'M-Pesa'}
+                  onClick={() => {
+                    setPaymentMethod('M-Pesa');
+                    setAmountPaid('');
+                    setMpesaTransactionCode('');
+                    setError('');
+                  }}
+                >
+                  M-PESA
+                </button>
+              </div>
+
+              {paymentMethod === 'Cash' ? (
+                <>
+                  <label>
+                    Cash received (KES)
+                    <input
+                      autoFocus
+                      required
+                      min={due}
+                      step="0.01"
+                      type="number"
+                      value={amountPaid}
+                      onChange={e => setAmountPaid(e.target.value)}
+                      placeholder="Enter amount received"
+                    />
+                  </label>
+
+                  <p className="line">
+                    Change
+                    <b>{kes(changeDue)}</b>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <label>
+                    M-Pesa transaction code
+                    <input
+                      autoFocus
+                      required
+                      type="text"
+                      maxLength={10}
+                      minLength={10}
+                      pattern="[A-Za-z0-9]{10}"
+                      value={mpesaTransactionCode}
+                      onChange={e => setMpesaTransactionCode(
+                        e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase()
+                      )}
+                      placeholder="Enter M-Pesa code"
+                    />
+                  </label>
+
+                  <p className="line">
+                    Amount to record
+                    <b>{kes(due)}</b>
+                  </p>
+
+                  <small>
+                    The transaction code will be recorded with this sale.
+                  </small>
+                </>
+              )}
 
               {error && <p className="low">{error}</p>}
 
@@ -346,8 +435,10 @@ export default function Pos() {
                 className="primary"
                 disabled={
                   processing ||
-                  !amountPaid ||
-                  Number(amountPaid) < due
+                  (paymentMethod === 'Cash' &&
+                    (!amountPaid || Number(amountPaid) < due)) ||
+                  (paymentMethod === 'M-Pesa' &&
+                    !/^[A-Z0-9]{10}$/.test(mpesaTransactionCode.trim()))
                 }
               >
                 {processing ? 'Processing sale...' : 'Complete sale'}

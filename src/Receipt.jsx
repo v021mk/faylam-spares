@@ -4,6 +4,12 @@ export default function Receipt({ sale, onClose }) {
   const transactionNumber =
     sale.transactionNumber || sale.id;
 
+  const paymentMethod =
+    sale.method || sale.paymentMethod || 'Cash';
+
+  const mpesaCode =
+    sale.mpesaTransactionCode || sale.mpesa_transaction_code || '';
+
   const amountPaid = Number(
     sale.amountPaid ?? sale.received ?? 0
   );
@@ -19,11 +25,24 @@ export default function Receipt({ sale, onClose }) {
   return (
     <div className="modal">
       <div className="card receipt">
-        <h2>FAYLAM SPARES</h2>
+        <div style={{ textAlign: 'center' }}>
+          <img
+            src="/faylam-logo.png"
+            alt="FAYLAM SPARES logo"
+            style={{
+              width: '110px',
+              height: '110px',
+              objectFit: 'contain',
+              margin: '0 auto 8px'
+            }}
+          />
 
-        <p>Motorcycle and Tuk-Tuk Spare Parts</p>
+          <h2>FAYLAM SPARES</h2>
 
-        <small>0715574662</small>
+          <p>Motorcycle and Tuk-Tuk Spare Parts</p>
+
+          <small>0715574662</small>
+        </div>
 
         <hr />
 
@@ -73,18 +92,27 @@ export default function Receipt({ sale, onClose }) {
 
         <p className="line">
           Payment method
-          <span>{sale.method || sale.paymentMethod || 'Cash'}</span>
+          <span>{paymentMethod}</span>
         </p>
 
-        <p className="line">
-          Cash received
-          <span>{kes(amountPaid)}</span>
-        </p>
+        {paymentMethod === 'M-Pesa' ? (
+          <p className="line">
+            M-Pesa transaction code
+            <b>{mpesaCode || '—'}</b>
+          </p>
+        ) : (
+          <>
+            <p className="line">
+              Cash received
+              <span>{kes(amountPaid)}</span>
+            </p>
 
-        <p className="line">
-          Change
-          <b>{kes(changeAmount)}</b>
-        </p>
+            <p className="line">
+              Change
+              <b>{kes(changeAmount)}</b>
+            </p>
+          </>
+        )}
 
         <hr />
 

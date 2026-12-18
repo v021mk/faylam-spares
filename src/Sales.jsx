@@ -109,6 +109,7 @@ export default function Sales() {
                 <th>Transaction</th>
                 <th>Date</th>
                 <th>Payment</th>
+                <th>M-Pesa code</th>
                 <th>Total</th>
                 <th>Cashier</th>
                 <th>Receipt</th>
@@ -118,6 +119,13 @@ export default function Sales() {
             <tbody>
               {shown.map(sale => {
                 const matchingItems = byCompany(sale.items, company);
+                const paymentMethod =
+                  sale.method || sale.paymentMethod || 'Cash';
+
+                const mpesaCode =
+                  sale.mpesaTransactionCode ||
+                  sale.mpesa_transaction_code ||
+                  '';
 
                 return (
                   <tr key={sale.id}>
@@ -127,7 +135,13 @@ export default function Sales() {
 
                     <td>{time(sale.date)}</td>
 
-                    <td>{sale.method}</td>
+                    <td>{paymentMethod}</td>
+
+                    <td>
+                      {paymentMethod === 'M-Pesa'
+                        ? mpesaCode || '—'
+                        : '—'}
+                    </td>
 
                     <td>
                       {kes(total(matchingItems))}

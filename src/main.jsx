@@ -1,4 +1,4 @@
-
+import { useState, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   HashRouter,
@@ -41,6 +41,7 @@ import LowStock from './LowStock';
 import Reports from './Reports';
 import RentSettings from './RentSettings';
 import Notifications from './Notifications';
+import WelcomeScreen from './WelcomeScreen';
 
 const NAV = {
   owner: [
@@ -192,31 +193,59 @@ function Layout({ role }) {
   );
 }
 
-createRoot(document.getElementById('root')).render(
-  <Store>
-    <HashRouter>
-      <Routes>
-        <Route path="/" element={<Login />} />
+function App() {
+  const [showWelcome, setShowWelcome] = useState(() => {
+    try {
+      return !sessionStorage.getItem('faylamWelcomeSeen');
+    } catch {
+      return true;
+    }
+  });
 
-        <Route path="/owner" element={<Layout role="owner" />}>
-          <Route index element={<Dashboard />} />
-          <Route path="sales" element={<Sales />} />
-          <Route path="products" element={<Products />} />
-          <Route path="suppliers" element={<Suppliers />} />
-          <Route path="purchases" element={<Purchases />} />
-          <Route path="reports" element={<Reports />} />
-          <Route path="low-stock" element={<LowStock />} />
-          <Route path="rent" element={<RentSettings />} />
-          <Route path="notifications" element={<Notifications />} />
-        </Route>
+  const handleWelcomeComplete = useCallback(() => {
+    try {
+      sessionStorage.setItem('faylamWelcomeSeen', '1');
+    } catch {
+      // Continue even if browser storage is unavailable.
+    }
 
-        <Route path="/pos" element={<Layout role="cashier" />}>
-          <Route index element={<Pos />} />
-          <Route path="sales" element={<Sales />} />
-        </Route>
+    setShowWelcome(false);
+  }, []);
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </HashRouter>
-  </Store>
-);
+  return (
+    <>
+      <Store>
+        <HashRouter>
+          <Routes>
+            <Route path="/" element={<Login />} />
+
+            <Route path="/owner" element={<Layout role="owner" />}>
+              <Route index element={<Dashboard />} />
+              <Route path="sales" element={<Sales />} />
+              <Route path="products" element={<Products />} />
+              <Route path="suppliers" element={<Suppliers />} />
+              <Route path="purchases" element={<Purchases />} />
+              <Route path="reports" element={<Reports />} />
+              <Route path="low-stock" element={<LowStock />} />
+              <Route path="rent" element={<RentSettings />} />
+              <Route path="notifications" element={<Notifications />} />
+            </Route>
+
+            <Route path="/pos" element={<Layout role="cashier" />}>
+              <Route index element={<Pos />} />
+              <Route path="sales" element={<Sales />} />
+            </Route>
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </HashRouter>
+      </Store>
+
+      {showWelcome && (
+        <WelcomeScreen onComplete={handleWelcomeComplete} />
+      )}
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App />);

@@ -30,6 +30,9 @@ async function getExistingSale(client, clientTransactionId) {
             total_amount,
             amount_paid,
             change_amount,
+            payment_method,
+            mpesa_transaction_code,
+            payment_status,
             sold_at
          FROM sales
          WHERE client_transaction_id = $1`,
@@ -75,6 +78,8 @@ async function createSale({
     clientTransactionId,
     items,
     amountPaid,
+    paymentMethod = 'Cash',
+    mpesaTransactionCode = null,
     deviceId = null
 }) {
     if (
@@ -88,17 +93,34 @@ async function createSale({
         throw new Error('A sale must contain between 1 and 100 products.');
     }
 
-    if (
-        typeof amountPaid !== 'string' &&
-        typeof amountPaid !== 'number'
-    ) {
-        throw new Error('A valid payment amount is required.');
+    if (!['Cash', 'M-Pesa'].includes(paymentMethod)) {
+        throw new Error('Invalid payment method.');
     }
 
-    const paidCents = toCents(amountPaid);
+    let normalizedMpesaCode = null;
+    let paidCents = null;
 
-    if (!Number.isSafeInteger(paidCents) || paidCents < 0) {
-        throw new Error('Invalid payment amount.');
+    if (paymentMethod === 'M-Pesa') {
+        normalizedMpesaCode = String(mpesaTransactionCode || '')
+            .trim()
+            .toUpperCase();
+
+        if (!/^[A-Z0-9]{10}$/.test(normalizedMpesaCode)) {
+            throw new Error('M-Pesa transaction code must contain exactly 10 letters and numbers.');
+        }
+    } else {
+        if (
+            typeof amountPaid !== 'string' &&
+            typeof amountPaid !== 'number'
+        ) {
+            throw new Error('A valid payment amount is required.');
+        }
+
+        paidCents = toCents(amountPaid);
+
+        if (!Number.isSafeInteger(paidCents) || paidCents < 0) {
+            throw new Error('Invalid payment amount.');
+        }
     }
 
     const quantities = new Map();
@@ -220,11 +242,17 @@ async function createSale({
             });
         }
 
+        if (paymentMethod === 'M-Pesa') {
+            paidCents = subtotalCents;
+        }
+
         if (paidCents < subtotalCents) {
             throw new Error('Payment is less than the total sale amount.');
         }
 
-        const changeCents = paidCents - subtotalCents;
+        const changeCents = paymentMethod === 'Cash'
+            ? paidCents - subtotalCents
+            : 0;
 
         const saleResult = await client.query(
             `INSERT INTO sales (
@@ -235,17 +263,22 @@ async function createSale({
                 subtotal,
                 total_amount,
                 payment_method,
+                mpesa_transaction_code,
+                payment_status,
                 amount_paid,
                 change_amount,
                 status,
                 device_id
             )
-            VALUES ($1, $2, NULL, 'Shared Cashier', $3, $4, 'Cash', $5, $6, 'completed', $7)
+            VALUES ($1, $2, NULL, 'Shared Cashier', $3, $4, $5, $6, $7, $8, $9, 'completed', $10)
             RETURNING
                 id,
                 transaction_number,
                 subtotal,
                 total_amount,
+                payment_method,
+                mpesa_transaction_code,
+                payment_status,
                 amount_paid,
                 change_amount,
                 sold_at`,
@@ -254,6 +287,9 @@ async function createSale({
                 clientTransactionId,
                 fromCents(subtotalCents),
                 fromCents(subtotalCents),
+                paymentMethod,
+                normalizedMpesaCode,
+                paymentMethod === 'M-Pesa' ? 'recorded' : 'not_applicable',
                 fromCents(paidCents),
                 fromCents(changeCents),
                 deviceId

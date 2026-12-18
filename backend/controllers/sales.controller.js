@@ -7,13 +7,19 @@ async function create(req, res) {
             clientTransactionId,
             items,
             amountPaid,
+            paymentMethod = 'Cash',
+            mpesaTransactionCode,
             deviceId
         } = req.body;
 
         if (
             !clientTransactionId ||
             !Array.isArray(items) ||
-            amountPaid === undefined
+            !['Cash', 'M-Pesa'].includes(paymentMethod) ||
+            (paymentMethod === 'Cash' && amountPaid === undefined) ||
+            (paymentMethod === 'M-Pesa' &&
+                (typeof mpesaTransactionCode !== 'string' ||
+                 !/^[A-Za-z0-9]{10}$/.test(mpesaTransactionCode.trim())))
         ) {
             return res.status(400).json({
                 status: 'error',
@@ -39,6 +45,8 @@ async function create(req, res) {
             clientTransactionId,
             items,
             amountPaid,
+            paymentMethod,
+            mpesaTransactionCode,
             deviceId: deviceId || null
         });
 
@@ -57,6 +65,8 @@ async function create(req, res) {
             'A valid client transaction UUID is required.',
             'A sale must contain between 1 and 100 products.',
             'A valid payment amount is required.',
+            'Invalid payment method.',
+            'A valid M-Pesa transaction code is required.',
             'Invalid monetary amount.',
             'Invalid payment amount.',
             'Invalid product or quantity in sale.',
