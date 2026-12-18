@@ -1,0 +1,6 @@
+BEGIN;
+
+ALTER TABLE sales
+ALTER COLUMN cashier_id DROP NOT NULL;
+
+COMMIT;
